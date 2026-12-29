@@ -1,0 +1,6 @@
+{
+  "name": "Sign-In Log Triage CLI",
+  "description": "Advisory Python CLI for triaging sign-in and access logs against an escalation playbook with deterministic pre-filtering and no-guessing AI guardrails.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

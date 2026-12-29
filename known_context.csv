@@ -1,0 +1,13 @@
+user_id,full_name,role,department,home_timezone,home_country,known_device_ids,known_vpn_exit_ips,notes
+alice.nguyen,Alice Nguyen,software_engineer,Engineering,America/Los_Angeles,US,dev-mac-101,203.0.113.10|203.0.113.11,Standard employee
+bob.martinez,Bob Martinez,product_manager,Product,America/New_York,US,dev-mac-102,203.0.113.10|203.0.113.11,Standard employee
+carol.smith,Carol Smith,data_analyst,Analytics,America/Chicago,US,dev-win-103,203.0.113.10|203.0.113.11,Standard employee
+dave.kim,Dave Kim,account_exec,Sales,America/Los_Angeles,US,dev-mac-104,203.0.113.10|203.0.113.11,Standard employee
+frank.lopez,Frank Lopez,qa_engineer,Engineering,America/Denver,US,dev-linux-105,203.0.113.10|203.0.113.11,Standard employee
+grace.lee,Grace Lee,hr_specialist,People,America/New_York,US,dev-mac-106,203.0.113.10|203.0.113.11,Standard employee
+elena.rostova,Elena Rostova,finance_controller,Finance,America/New_York,US,dev-mac-201,203.0.113.10|203.0.113.11,High-value finance user
+marcus.chen,Marcus Chen,cloud_admin,Infrastructure,America/Los_Angeles,US,dev-mac-301,203.0.113.10|203.0.113.11,Privileged AWS production admin (on-call roster not synced)
+priya.patel,Priya Patel,devops_engineer,Infrastructure,,US,dev-linux-302,203.0.113.10|203.0.113.11,Home timezone missing in directory export
+henry.zhao,Henry Zhao,backend_engineer,Engineering,America/Los_Angeles,US,dev-mac-401,203.0.113.10|203.0.113.11,Standard employee
+maya.lin,Maya Lin,ux_designer,Design,America/New_York,US,dev-mac-402,203.0.113.10|203.0.113.11,Standard employee
+omar.hassan,Omar Hassan,support_engineer,Support,America/Chicago,US,dev-win-403,203.0.113.10|203.0.113.11,Standard employee
