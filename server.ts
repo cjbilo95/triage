@@ -23,6 +23,73 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
+const AI_RATE_LIMIT_WINDOW_MS = Math.max(
+  1000,
+  Number(process.env.AI_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000
+);
+const AI_RATE_LIMIT_MAX = Math.max(1, Number(process.env.AI_RATE_LIMIT_MAX) || 10);
+
+interface RateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  resetUnixSec: number;
+  retryAfterSec: number;
+}
+
+function createSlidingWindowRateLimiter(options: {
+  windowMs: number;
+  maxRequests: number;
+  maxTrackedKeys?: number;
+}) {
+  const maxTrackedKeys = options.maxTrackedKeys ?? 5000;
+  const buckets = new Map<string, number[]>();
+
+  return {
+    check(rawKey: string, now = Date.now()): RateLimitResult {
+      const key = rawKey || 'unknown';
+      const cutoff = now - options.windowMs;
+      const existing = buckets.get(key) ?? [];
+      const active = existing.filter((ts) => ts > cutoff);
+
+      if (active.length === 0) {
+        buckets.delete(key);
+      }
+
+      if (active.length >= options.maxRequests) {
+        buckets.set(key, active);
+        const oldest = active[0];
+        const retryAfterMs = Math.max(1000, oldest + options.windowMs - now);
+        return {
+          allowed: false,
+          limit: options.maxRequests,
+          remaining: 0,
+          resetUnixSec: Math.ceil((oldest + options.windowMs) / 1000),
+          retryAfterSec: Math.ceil(retryAfterMs / 1000),
+        };
+      }
+
+      active.push(now);
+      // Bounded memory eviction if too many distinct client IPs are tracked
+      if (!buckets.has(key) && buckets.size >= maxTrackedKeys) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          buckets.delete(oldestKey);
+        }
+      }
+      buckets.set(key, active);
+
+      const oldest = active[0];
+      return {
+        allowed: true,
+        limit: options.maxRequests,
+        remaining: Math.max(0, options.maxRequests - active.length),
+        resetUnixSec: Math.ceil((oldest + options.windowMs) / 1000),
+        retryAfterSec: 0,
+      };
+    },
+  };
+}
 
 interface LoadedInputs {
   logsText: string;
@@ -70,7 +137,14 @@ function loadInputs(body: Record<string, unknown>): LoadedInputs {
 
 async function startServer() {
   const app = express();
+  // Trust the first reverse proxy (Cloud Run, Render, etc.) so req.ip reflects the real client IP
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' }));
+
+  const aiRateLimiter = createSlidingWindowRateLimiter({
+    windowMs: AI_RATE_LIMIT_WINDOW_MS,
+    maxRequests: AI_RATE_LIMIT_MAX,
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
@@ -120,6 +194,20 @@ async function startServer() {
       res.status(400).json({
         error:
           'Live AI review is disabled in this environment because no server API key is configured. Deterministic rule filtering, analyst notes/status, report export, and all 9 checks work without an API key.',
+      });
+      return;
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const rate = aiRateLimiter.check(clientIp);
+    res.setHeader('X-RateLimit-Limit', String(rate.limit));
+    res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
+    res.setHeader('X-RateLimit-Reset', String(rate.resetUnixSec));
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
+      res.status(429).json({
+        error: `Rate limit reached for live AI review (${rate.limit} requests per ${Math.round(AI_RATE_LIMIT_WINDOW_MS / 60000)} minutes). Please retry in ${rate.retryAfterSec}s, or use deterministic Check Logs without limits.`,
+        retryAfterSeconds: rate.retryAfterSec,
       });
       return;
     }

@@ -15,9 +15,10 @@ Workflow:
        loaded log window (minimum trailing 6 hours) for any flagged user or IP.
   3. Stage 2 — Structured AI assessment sending the full escalation playbook
      (no RAG/chunking), matching known_context.csv rows, and delimited events.
-  4. Rule 3 guardrail — Programmatically force verdict="Needs Context" whenever
-     missing_facts is non-empty, validate evidence references, and emit
-     threat_brief.md + concise terminal summary.
+  4. Rule 3 guardrail — Programmatically set
+     investigation_status="Needs Additional Context" whenever missing_facts is
+     non-empty WITHOUT downgrading preliminary severity, validate evidence
+     references, and emit threat_brief.md + concise terminal summary.
 
 This tool is strictly advisory. It never locks accounts or triggers remediation.
 """

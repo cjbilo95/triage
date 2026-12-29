@@ -38,8 +38,10 @@
 - **Trigger:** Any login or sensitive action (`admin_login`, `role_assumption`, `iam_change`) on a privileged account (`cloud_admin`, `it_admin`, `security_admin`, `db_admin`) or production console outside normal local business hours (**08:00–18:00 Monday–Friday** in the user's `home_timezone`).
 - **Severity:**
   - **Critical** if combined with an unfamiliar country, impossible travel, or failed MFA burst.
+  - **High** if from an unfamiliar IP/device or unverified after-hours privileged access without an obvious active takeover chain.
   - **Medium** if from a known corporate VPN exit IP and known device during an approved on-call shift or maintenance window.
-  - **Needs Context** if **any** required fact below cannot be verified from the logs or `known_context.csv`.
+- **Investigation Status:**
+  - Set to **`Needs Additional Context`** if **any** required fact below cannot be verified from the logs or `known_context.csv` (**do not** downgrade preliminary severity).
 - **Exceptions:**
   - Documented on-call engineer responding to an active incident ticket.
   - Approved off-hours maintenance window.
@@ -56,7 +58,8 @@
 - **Trigger:** Successful sign-ins for the same user from two geographic locations requiring travel faster than **900 km/h**, or sign-in from a country not listed in the user's `home_country` / known travel context.
 - **Severity:**
   - **High** if impossible travel occurs between two non-corporate external IPs.
-  - **Needs Context** if travel authorization or commercial VPN usage cannot be verified.
+- **Investigation Status:**
+  - Set to **`Needs Additional Context`** if travel authorization or commercial VPN usage cannot be verified (**do not** downgrade preliminary severity).
 - **Exceptions:**
   - One or both IPs belong to known corporate VPN exit nodes in `known_context.csv` (hairpin routing/split-tunneling).
   - Pre-approved international travel recorded in HR/travel system.
@@ -85,4 +88,4 @@
 ## General No-Guessing Policy
 - Never infer or invent missing facts such as `home_timezone`, on-call schedule status, approved travel, active incident tickets, or maintenance windows.
 - If a matched playbook rule lists a mandatory fact under "Required Context to Check" that cannot be verified strictly from the provided log packet or `known_context.csv`, you **must** include it in `missing_facts`.
-- Any non-empty `missing_facts` list forces the final verdict to **`Needs Context`** (enforced programmatically).
+- Any non-empty `missing_facts` list sets `investigation_status` to **`Needs Additional Context`** (enforced programmatically) **without** downgrading incident `severity`.
